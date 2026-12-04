@@ -461,3 +461,20 @@ func TestTruncation(t *testing.T) {
 	_, err = UnmarshalBinaryRequest(encodedRequest)
 	require.NotNil(t, err)
 }
+
+func TestRequestRepeatedFieldLines(t *testing.T) {
+	fields := fieldList{[]field{
+		{name: "accept", value: "text/plain"},
+		{name: "accept", value: "application/json"},
+	}}
+	b := new(bytes.Buffer)
+	b.Write(knownLengthRequestFrame.Marshal())
+	b.Write(requestControlData{method: "GET", scheme: "https", authority: "example.com", path: "/"}.Marshal())
+	encodeVarintSlice(b, fields.Marshal())
+	encodeVarintSlice(b, []byte{}) // content
+	encodeVarintSlice(b, []byte{}) // trailer fields
+
+	recoveredRequest, err := UnmarshalBinaryRequest(b.Bytes())
+	require.Nil(t, err, "Unmarshal failed")
+	require.Equal(t, []string{"text/plain", "application/json"}, recoveredRequest.Header.Values("Accept"), "Repeated field lines mismatch")
+}

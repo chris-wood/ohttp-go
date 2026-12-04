@@ -238,7 +238,7 @@ func UnmarshalBinaryRequest(data []byte) (*http.Request, error) {
 		return nil, err
 	}
 	for _, field := range headerFields.fields {
-		request.Header.Set(field.name, field.value)
+		request.Header.Add(field.name, field.value)
 	}
 	for _, field := range trailerFields.fields {
 		request.Trailer.Set(field.name, field.value)
